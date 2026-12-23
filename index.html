@@ -308,7 +308,8 @@
             <!-- Foto Bersama Tim Inti -->
             <div class="glass-card rounded-3xl overflow-hidden shadow-2xl border border-brand-border mb-8">
                 <div class="relative aspect-[4/3] sm:aspect-[16/10] max-h-[540px] w-full overflow-hidden bg-brand-card">
-                    <img src="https://lh3.googleusercontent.com/d/1g-cj_KbamjagQEN-XGmYi2tnr_FiUNeM" 
+                    <img id="crew-group-img"
+                         src="https://lh3.googleusercontent.com/d/1g-cj_KbamjagQEN-XGmYi2tnr_FiUNeM" 
                          alt="Crew MOUNT PARTNER: Firmansyah (Ciman), Maxi (Mizan), Daman (Ayah)" 
                          onerror="this.onerror=null; this.src=emptyImagePlaceholder;"
                          class="w-full h-full object-cover object-center">
@@ -317,7 +318,7 @@
                         <span class="bg-brand-green text-black text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
                             <i class="fa-solid fa-mountain-sun mr-1"></i> Official Crew MOUNT PARTNER
                         </span>
-                        <span class="text-xs text-gray-200 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full font-semibold">
+                        <span id="crew-group-caption" class="text-xs text-gray-200 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full font-semibold">
                             Firmansyah (Ciman) • Maxi (Mizan) • Daman (Ayah)
                         </span>
                     </div>
@@ -325,7 +326,7 @@
             </div>
 
             <!-- 3 Kartu Profil Crew + Tombol WA -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div id="crew-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Crew 1: Firmansyah (Ciman) -->
                 <div class="glass-card p-6 rounded-2xl text-center flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 border border-brand-border hover:border-brand-green/50">
                     <div>
@@ -1011,6 +1012,67 @@
             }
         });
 
+        function renderCrewSection(crewList = []) {
+            if (!Array.isArray(crewList) || crewList.length === 0) return;
+
+            const groupImg = document.getElementById('crew-group-img');
+            const groupCaption = document.getElementById('crew-group-caption');
+            const crewGrid = document.getElementById('crew-cards-grid');
+
+            const groupRow = crewList.find(c => String(c.keterangan || '').includes('•')) || crewList[0];
+            if (groupRow && groupRow.foto && groupImg) {
+                groupImg.src = normalizePhotoUrl(groupRow.foto);
+                if (groupCaption && groupRow.keterangan) {
+                    groupCaption.textContent = String(groupRow.keterangan).trim();
+                }
+            }
+
+            const members = crewList.filter(c => c !== groupRow && String(c.foto || '').trim() !== '');
+            if (!crewGrid || members.length === 0) return;
+
+            const waMap = {
+                'ciman': { role: 'Tour Leader', color: 'brand-green', wa: '6283819419270', desc: 'Lead Guide yang memastikan setiap perjalanan berjalan aman, terkoordinasi, dan berkesan.' },
+                'mizan': { role: 'Mountain Guide', color: 'brand-cyan', wa: '6281295406635', desc: 'Pemandu lapangan & navigasi jalur yang siap mendampingi ritme pendakian peserta hingga puncak.' },
+                'ayah':  { role: 'Senior Crew & Logistik', color: 'amber-400', wa: '6281513333200', desc: 'Pendamping senior & manajemen camp lapangan yang menjaga kenyamanan logistik serta kekeluargaan tim.' }
+            };
+
+            crewGrid.innerHTML = members.map(m => {
+                const name = String(m.keterangan || 'Crew MOUNT PARTNER').trim();
+                const lower = name.toLowerCase();
+                const infoKey = Object.keys(waMap).find(k => lower.includes(k));
+                const info = infoKey ? waMap[infoKey] : {
+                    role: 'Guide / Crew',
+                    color: 'brand-green',
+                    wa: '6283819419270',
+                    desc: 'Tim lapangan berpengalaman MOUNT PARTNER Outdoor Service.'
+                };
+                const fotoUrl = normalizePhotoUrl(m.foto);
+                const waText = encodeURIComponent(`Halo ${name} MOUNT PARTNER, saya ingin tanya jadwal & paket trip.`);
+
+                return `
+                    <div class="glass-card rounded-2xl overflow-hidden text-center flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 border border-brand-border hover:border-brand-green/50">
+                        <div class="relative aspect-[4/3] w-full bg-brand-dark overflow-hidden">
+                            <img src="${fotoUrl}" alt="${name}"
+                                 onerror="this.onerror=null; this.src=emptyImagePlaceholder;"
+                                 class="w-full h-full object-cover object-top">
+                        </div>
+                        <div class="p-6 flex-1 flex flex-col justify-between">
+                            <div>
+                                <span class="inline-block bg-brand-green/20 text-${info.color} text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-2">${info.role}</span>
+                                <h4 class="text-lg font-extrabold text-white">${name}</h4>
+                                <p class="text-xs text-gray-400 mt-2">${info.desc}</p>
+                            </div>
+                            <div class="mt-5 pt-4 border-t border-brand-border/60">
+                                <a href="https://wa.me/${info.wa}?text=${waText}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-black border border-emerald-500/40 font-extrabold text-xs flex items-center justify-center gap-2 transition-all">
+                                    <i class="fa-brands fa-whatsapp text-sm"></i> Chat via WhatsApp
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function getCategoryBadge(cat) {
             const cleanCat = (cat || '').toLowerCase().replace(/\s+/g, '').trim();
             switch(cleanCat) {
@@ -1074,6 +1136,7 @@
 
                 const data = Array.isArray(result) ? result : (result.katalog || []);
                 const dokList = Array.isArray(result) ? [] : (result.dokumentasi || []);
+                const crewList = Array.isArray(result) ? [] : (result.crew || []);
 
                 mountainDataset = data.map((item, index) => {
                     let parsedPrice = parseInt(String(item.harga).replace(/[^0-9]/g, '')) || 0;
@@ -1100,6 +1163,7 @@
 
                 renderGrid(mountainDataset);
                 renderSeparateDocumentation(dokList);
+                renderCrewSection(crewList);
             } catch (err) {
                 console.error("Gagal mengambil data:", err);
                 const loadingElem = document.getElementById('loading-state');
